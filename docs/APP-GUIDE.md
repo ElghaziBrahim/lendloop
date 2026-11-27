@@ -1,6 +1,6 @@
 # LendLoop application guide
 
-Revision 2, 17 November 2026: the Convex review fixes (overdue sweep, bookable-range rules, return validators, bounded reads, index cleanup, automation retention, seed confirmation). Uncommitted working-tree changes on top of commit `b7d0b69` (`b7d0b69530b180a5000f2072bff2aec27c44f48c`), the tip of `main` when revision 1 was written. Every claim below was checked against that tree: the code, the schema, the tests, the three n8n workflow files and the two env templates. Where the code and the README disagree, the code wins and the difference is recorded in section 20.4.
+Revision 2, 17 November 2026: the Convex review fixes (overdue sweep, bookable-range rules, return validators, bounded reads, index cleanup, automation retention, seed confirmation) and the fix-and-simplify pass that followed. Committed as `4bdf874` (`4bdf874099530fd5f6b9a9d5c9b4bee6049f4a89`), the tip of `main`. Every claim below was checked against that tree: the code, the schema, the tests, the three n8n workflow files and the two env templates. Where the code and the README disagree, the code wins and the difference is recorded in section 20.4. Deployment state, as recorded in `docs/convex-deploy-labs-rebuild-2026-11-24.md` and `docs/convex-deploy-labs-vercel-cutover-2026-11-25.md`: the live pair is the Deploy Labs development deployment `famous-dalmatian-208`, synced with this commit including the nine index deletions and the new functions, and production `calculating-aardvark-636`, rebuilt at `b7d0b69`, so it still runs the pre-revision-2 backend until the next `convex deploy`; the old Personal-team pair `pastel-anaconda-291` / `whimsical-barracuda-181` is kept unchanged as the rollback.
 
 This is an internal engineering handbook, not a sales page. It assumes you can read TypeScript and have used a web app. It does not assume you built LendLoop.
 
@@ -80,11 +80,11 @@ The code has no payments, deposits, insurance, delivery, in-app chat, photo uplo
 
 ### The demo's seeded state
 
-`npx convex run seed:dev '{"confirm":"seed-demo-data"}'` runs an internal mutation (`convex/seed.ts`). The `confirm` argument is required, so a seed against the wrong deployment is never an accident; without it the mutation throws `SEED_NOT_CONFIRMED` with the exact command. On a fresh deployment it inserts two demo lenders and seven tools. The two seeded lenders are `maya.chen@example.com` (trusted) and `jonas.weber@example.com`, both with `clerkId` values prefixed `seed_`, both `role: "user"`. The seven tools are Cordless drill, Circular saw, Extension ladder, Two-person tent, Stand mixer, Projector and Lawn mower, which is seeded with `status: "removed"` so the public filter has something to exclude.
+`npx convex run seed:dev '{"confirm":"seed-demo-data"}'` runs an internal mutation (`convex/seed.ts`). The `confirm` argument is required, so a seed against the wrong deployment is never an accident; without it the mutation throws `SEED_NOT_CONFIRMED` with the exact command. On a fresh deployment it inserts two demo lenders and seven tools. The two seeded lenders, Maya Chen (trusted) and Jonas Weber, both use `delivered@resend.dev`, Resend's delivery-test address, so the overdue reminder workflow can complete without mailing a real address; both have `clerkId` values prefixed `seed_` and are `role: "user"`. The seven tools are Cordless drill, Circular saw, Extension ladder, Two-person tent, Stand mixer, Projector and Lawn mower, which is seeded with `status: "removed"` so the public filter has something to exclude.
 
 A second run, after a real admin has signed in, adds activity around that admin: four tools owned by the admin (Impact driver, Folding workbench, Socket set, and a removed Lawn edger), five requests the admin made, and five requests for the admin's tools. Five of those ten requests are approved, so the seed creates five loans, two of them already returned. The mutation returns `{ seeded, tools, demo, demoLoans }`; after both phases on an empty database that is `tools: 11` and `demoLoans: 5`. It is idempotent: the base phase is skipped when the marker user exists, and the activity phase is skipped when the admin already has any incoming or outgoing request.
 
-The seeded addresses are on `example.com`, which Resend rejects. The seed exists to fill screens, not to deliver mail.
+Both seeded addresses are `delivered@resend.dev`, Resend's delivery-test address. The seed exists to fill screens, and it lets the overdue reminder workflow finish without mailing a real address.
 
 ## 3. System context
 
@@ -2020,7 +2020,7 @@ Add an optional `photoId` to `tools`, add an upload flow that writes to object s
 
 ### 20.1 Key file and line references
 
-Line numbers are from the revision 2 working tree (uncommitted changes on `b7d0b69`).
+Line numbers are from commit `4bdf874`.
 
 | Reference | What it is |
 |---|---|
@@ -2116,9 +2116,9 @@ Line numbers are from the revision 2 working tree (uncommitted changes on `b7d0b
 
 ### 20.3 Verification log
 
-Run on 2026-11-17 against the revision 2 working tree (uncommitted changes on `b7d0b69`).
+Run on 2026-11-17 against commit `4bdf874`.
 
-1. **Commit.** `git rev-parse --short HEAD` returned `b7d0b69`; `git rev-parse HEAD` returned `b7d0b69530b180a5000f2072bff2aec27c44f48c`. The revision 2 changes are uncommitted on top of it.
+1. **Commit.** `git rev-parse --short HEAD` returned `b7d0b69` when this log was first written; `git rev-parse HEAD` returned `b7d0b69530b180a5000f2072bff2aec27c44f48c`. The revision 2 changes were committed afterwards as `4bdf874` (`4bdf874099530fd5f6b9a9d5c9b4bee6049f4a89`) and pushed to `origin/main`.
 2. **Function catalog cross-check.** The exact command from the plan:
 
    ```bash
@@ -2128,10 +2128,10 @@ Run on 2026-11-17 against the revision 2 working tree (uncommitted changes on `b
    It returned 36 lines, matching the catalog row for row. Per file: `admin.ts` 5, `automation.ts` 3, `automationStore.ts` 4, `loans.ts` 6, `maintenance.ts` 1, `requests.ts` 6, `seed.ts` 1, `tools.ts` 8, `users.ts` 2. No `action` or `httpAction` export exists; the two HTTP handlers are inline callbacks, and `convex/crons.ts` registers jobs without exporting a function.
 3. **Schema and index cross-check.** `grep -cE "^  [a-zA-Z]+: defineTable\(" convex/schema.ts` gives 7 table blocks; a plain `grep -c "defineTable"` gives 8 because the import line also matches. `grep -c "\.index(" convex/schema.ts` gives 20. A Node parser over the seven blocks counted 58 field declarations, 16 of them `v.optional`. Every table, field and index in section 7 was read from `convex/schema.ts`, not from the README.
 4. **Tests.** `npm test` reported `Test Files 7 passed (7)` and `Tests 107 passed (107)`.
-5. **Typecheck and codegen.** `npx convex codegen` regenerated `convex/_generated` and its built-in `tsc` pass succeeded; `npm run typecheck` then completed with no output. No deployment sync was needed.
+5. **Typecheck and codegen.** `npx convex codegen` regenerated `convex/_generated` and its built-in `tsc` pass succeeded; `npm run typecheck` then completed with no output. No deployment sync was needed for these checks; the dev deployment was synced afterwards with `npx convex dev --once`.
 6. **Path check.** A Node script extracted every inline code span from this file, kept the ones shaped like repo paths (a known top-level directory or a root filename), and checked them relative to the repo root. Result: 150 path references checked (81 plain paths and 69 `file:line` references, the latter normalized to the file), 150 exist, 0 missing. Four template patterns were skipped because they name files that do not exist yet: `src/app/dashboard/<name>/page.tsx`, `src/components/dashboard/<Screen>.tsx`, `src/components/dashboard/<Name>Screen.tsx`, `n8n/<name>.json`. Code snippets containing angle brackets, globs or spaces were not treated as paths.
 7. **Mermaid check.** 11 fenced `mermaid` blocks, all closed; the fences balance. Types: 3 `flowchart`, 3 `sequenceDiagram`, 1 `erDiagram`, 4 `stateDiagram-v2`. Every diagram has a figure caption and a one-line reading.
-8. **Working tree.** `git status --short` shows the modified Convex, test, frontend and README files plus the generated bindings, and the pre-existing untracked `docs/incoming/` and `docs/screenshots/after-critique-*` files. Nothing was committed, pushed or deployed.
+8. **Working tree.** At the time of the check, `git status --short` listed the modified Convex, test, frontend and README files plus the generated bindings, and the then-untracked `docs/incoming/` and `docs/screenshots/after-critique-*` files. All of it is now in `4bdf874`, the working tree is clean, and the dev deployment is synced; production was not deployed.
 
 ### 20.4 Discrepancies and assumptions
 

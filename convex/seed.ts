@@ -7,7 +7,7 @@ import { internalMutation } from "./_generated/server";
  * Development seed for the local deployment.
  *
  * Without it the shelf is empty and there is nothing to look at. The rows are
- * demo data only: two example.com lenders and the tools they would lend, plus
+ * demo data only: two demo lenders and the tools they would lend, plus
  * — once an admin has signed in — a set of requests and loans around that admin
  * so every authenticated view has something to render.
  *
@@ -55,7 +55,7 @@ async function seedShelf(ctx: MutationCtx) {
 
   const maya = await ctx.db.insert("users", {
     clerkId: SEED_MARKER,
-    email: "maya.chen@example.com",
+    email: "delivered@resend.dev",
     name: "Maya Chen",
     role: "user",
     trustedLender: true,
@@ -65,7 +65,7 @@ async function seedShelf(ctx: MutationCtx) {
 
   const jonas = await ctx.db.insert("users", {
     clerkId: "seed_jonas_weber",
-    email: "jonas.weber@example.com",
+    email: "delivered@resend.dev",
     name: "Jonas Weber",
     role: "user",
     trustedLender: false,
@@ -147,7 +147,7 @@ async function seedShelf(ctx: MutationCtx) {
  * Demo requests and loans for the first admin account.
  *
  * The authenticated views are scoped to the caller, so seeded rows owned by
- * example.com users would leave every one of them empty. This phase attaches
+ * demo users would leave every one of them empty. This phase attaches
  * activity to the real admin instead: tools they lend, requests they send,
  * incoming asks to decide, and loans in all three states.
  *

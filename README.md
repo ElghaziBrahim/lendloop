@@ -14,6 +14,26 @@ The demo runs on Vercel against a Convex production deployment and the n8n Cloud
 
 Signing in gives you a member account with an empty shelf. To walk the whole loop in one sitting, open two browser profiles: list a tool in the first, request it in the second, then approve and mark it returned in the first. The admin account sees every listing and loan plus the automation trail under **Admin → Automation**. The database is shared and seeded with examples, so do not put anything private in it.
 
+### Current deployments
+
+Both deployments live in the **Deploy Labs** Convex team, project `lendloop`. The old
+Personal-team pair `pastel-anaconda-291` / `whimsical-barracuda-181` is kept unchanged as the
+rollback.
+
+| Environment | Deployment | API URL | HTTP actions URL |
+|---|---|---|---|
+| Development | `famous-dalmatian-208` | `https://famous-dalmatian-208.convex.cloud` | `https://famous-dalmatian-208.convex.site` |
+| Production | `calculating-aardvark-636` | `https://calculating-aardvark-636.convex.cloud` | `https://calculating-aardvark-636.convex.site` |
+
+`.env.local` names the development deployment, so `npx convex dev` and the local tooling talk to
+`famous-dalmatian-208`. The n8n Cloud workflows take their base URL from the
+`LENDLOOP_CONVEX_SITE_URL` Global Variable, which holds the development deployment's site origin
+`https://famous-dalmatian-208.convex.site`.
+
+Verified 25 November 2026: `lendloop-eta.vercel.app` loads with no Convex error, the
+server-rendered shelf lists the nine tools, no request or served chunk names an old deployment,
+and the production deployment's log recorded `tools:listPublic` with no free-plan limit error.
+
 ## What the three roles can do
 
 | Role | Can do |
@@ -248,6 +268,8 @@ Then import the repository at vercel.com, keep the detected Next.js preset, and 
 | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-up` |
 | `NEXT_PUBLIC_CONVEX_SITE_URL` | `https://<production-deployment>.convex.site` (not read by the app, kept for parity) |
 
+On the demo project, Production also sets `CONVEX_DEPLOYMENT=prod:calculating-aardvark-636`, so the Convex CLI targets the Deploy Labs production deployment. The Next.js build does not read it.
+
 `N8N_HMAC_SECRET` never goes to Vercel: it lives on the Convex deployment and in n8n, nowhere else.
 
 A Clerk development instance (`pk_test_…`) works from any origin, so a `*.vercel.app` host is fine for a demo. A Clerk production instance needs a domain you control: Clerk serves its Frontend API on `clerk.<your-domain>`, which means a CNAME that `*.vercel.app` cannot take.
@@ -474,7 +496,7 @@ Two things I would do before calling it production ready, beyond the service swa
 
 ## Known limits
 
-- Email delivery needs a verified Resend sender. `example.com` recipients are rejected by Resend, so the seeded demo lenders cannot receive mail. Use two real addresses to see the full loop.
+- Email delivery needs a verified Resend sender. The seeded demo lenders use `delivered@resend.dev`, Resend's delivery-test address, so the overdue reminder workflow completes without mailing a real address. Use two real addresses to see a full delivery loop.
 - Without `N8N_REQUEST_WEBHOOK_URL`, requests still work; the outbound event is recorded as failed. That is deliberate, so a missing automation never blocks the app.
 - The n8n Cloud trial is a trial. The compose file is the permanent fallback.
 - There is no account deletion or data export screen yet.
